@@ -1,897 +1,564 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ระบบรับงานตัดเย็บเสื้อผ้า - Tailoring Tracker</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Prompt / Noto Sans Thai for clean Thai typography -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Noto Sans Thai"', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#ecfdf5',
-                            100: '#d1fae5',
-                            500: '#10b981',
-                            600: '#059669',
-                            700: '#047857',
-                            800: '#065f46',
-                            900: '#064e3b',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        /* Custom Scrollbar for smooth mobile feel */
-        ::-webkit-scrollbar {
-            width: 4px;
-            height: 4px;
-        }
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 10px;
-        }
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
-        /* Smooth bottom sheet animation */
-        @keyframes slideUp {
-            from { transform: translateY(100%); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
-        .animate-slide-up {
-            animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ระบบรับงานตัดเย็บ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Noto Sans Thai', sans-serif; -webkit-tap-highlight-color: transparent; }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased pb-24">
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-24">
 
-    <!-- Top App Header & Summary Dashboard -->
-    <header class="bg-gradient-to-br from-brand-800 via-brand-700 to-teal-800 text-white rounded-b-3xl shadow-lg sticky top-0 z-30">
-        <div class="max-w-lg mx-auto px-4 pt-5 pb-4">
-            <div class="flex items-center justify-between mb-4">
-                <div class="flex items-center gap-2.5">
-                    <div class="bg-white/20 p-2 rounded-2xl backdrop-blur-sm">
-                        <i data-lucide="scissors" class="w-6 h-6 text-white"></i>
-                    </div>
-                    <div>
-                        <h1 class="text-lg font-bold leading-tight tracking-wide">รับงานตัดเย็บ</h1>
-                        <p class="text-xs text-emerald-100 opacity-90">Tailoring Order Tracker</p>
-                    </div>
-                </div>
-                <button onclick="openModal()" class="bg-white text-brand-800 hover:bg-emerald-50 active:scale-95 transition-all px-3.5 py-2 rounded-2xl font-semibold text-sm flex items-center gap-1.5 shadow-md">
-                    <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
-                    <span>รับงานใหม่</span>
-                </button>
-            </div>
+  <!-- Header -->
+  <header class="bg-emerald-800 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
+      <div>
+        <h1 class="text-lg font-bold tracking-tight flex items-center gap-2">
+          <span>🧵</span> ระบบรับงานตัดเย็บ
+        </h1>
+        <p id="syncStatus" class="text-[11px] text-emerald-200">พร้อมเชื่อมต่อฐานข้อมูล</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="loadOrders()" title="รีเฟรชข้อมูล" class="p-2 rounded-full bg-emerald-700 hover:bg-emerald-600 active:scale-95 transition">
+          <svg id="refreshIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+        <button onclick="openForm()" class="px-3 py-1.5 rounded-full bg-white text-emerald-800 text-sm font-semibold shadow hover:bg-emerald-50 active:scale-95 transition">
+          + รับงานใหม่
+        </button>
+      </div>
+    </div>
 
-            <!-- Summary Cards Grid -->
-            <div class="grid grid-cols-3 gap-2.5">
-                <div class="bg-white/15 backdrop-blur-md rounded-2xl p-2.5 border border-white/10">
-                    <div class="text-[11px] text-emerald-100 flex items-center gap-1 mb-0.5">
-                        <i data-lucide="shirt" class="w-3.5 h-3.5"></i> งานค้างทั้งหมด
-                    </div>
-                    <div class="text-xl font-bold leading-none" id="stat-pending">0 <span class="text-xs font-normal">งาน</span></div>
-                </div>
-                <div class="bg-white/15 backdrop-blur-md rounded-2xl p-2.5 border border-white/10">
-                    <div class="text-[11px] text-emerald-100 flex items-center gap-1 mb-0.5">
-                        <i data-lucide="wallet" class="w-3.5 h-3.5"></i> ค้างรับรวม
-                    </div>
-                    <div class="text-xl font-bold leading-none" id="stat-balance">0 <span class="text-xs font-normal">฿</span></div>
-                </div>
-                <div class="bg-white/15 backdrop-blur-md rounded-2xl p-2.5 border border-white/10">
-                    <div class="text-[11px] text-amber-200 flex items-center gap-1 mb-0.5">
-                        <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i> ใกล้ส่ง (7 วัน)
-                    </div>
-                    <div class="text-xl font-bold leading-none text-amber-300" id="stat-urgent">0 <span class="text-xs font-normal text-white">งาน</span></div>
-                </div>
-            </div>
+    <!-- Tabs -->
+    <div class="max-w-lg mx-auto flex border-t border-emerald-700 text-sm">
+      <button id="tabActive" onclick="switchTab('active')" class="flex-1 py-2.5 font-semibold border-b-2 border-white text-white">
+        กำลังดำเนินการ (<span id="countActive">0</span>)
+      </button>
+      <button id="tabDone" onclick="switchTab('done')" class="flex-1 py-2.5 font-medium border-b-2 border-transparent text-emerald-200 hover:text-white">
+        ส่งมอบแล้ว (<span id="countDone">0</span>)
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-lg mx-auto px-4 pt-4">
+    <!-- Summary Bar -->
+    <div id="summaryBar" class="grid grid-cols-3 gap-2 mb-4 text-center">
+      <div class="bg-white rounded-xl p-2.5 shadow-sm border border-slate-100">
+        <div class="text-[11px] text-slate-500">รายการ</div>
+        <div id="sumCount" class="text-base font-bold text-slate-800">0</div>
+      </div>
+      <div class="bg-white rounded-xl p-2.5 shadow-sm border border-slate-100">
+        <div class="text-[11px] text-slate-500">ยอดรวม (฿)</div>
+        <div id="sumTotal" class="text-base font-bold text-emerald-700">0</div>
+      </div>
+      <div class="bg-white rounded-xl p-2.5 shadow-sm border border-slate-100">
+        <div id="sumBalanceLabel" class="text-[11px] text-slate-500">ค้างรับ (฿)</div>
+        <div id="sumBalance" class="text-base font-bold text-amber-600">0</div>
+      </div>
+    </div>
+
+    <!-- Search -->
+    <div class="mb-3">
+      <input type="text" id="searchInput" oninput="renderOrders()" placeholder="ค้นหาชื่อลูกค้า, เบอร์โทร, ชื่องาน..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm" />
+    </div>
+
+    <!-- Order List -->
+    <div id="orderList" class="space-y-3"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingBox" class="hidden py-12 text-center text-slate-400">
+      <div class="inline-block w-7 h-7 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mb-2"></div>
+      <p class="text-sm">กำลังดึงข้อมูลจาก Google Sheets...</p>
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyBox" class="hidden py-12 text-center text-slate-400">
+      <p class="text-4xl mb-2">📋</p>
+      <p class="text-sm font-medium">ยังไม่มีรายการในหมวดนี้</p>
+    </div>
+  </main>
+
+  <!-- Modal Form (Add / Edit) -->
+  <div id="formModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg max-h-[92vh] rounded-t-2xl sm:rounded-2xl overflow-hidden flex flex-col shadow-2xl">
+      <div class="bg-emerald-800 text-white px-4 py-3 flex items-center justify-between">
+        <h2 id="formTitle" class="font-bold text-base">รับงานใหม่</h2>
+        <button onclick="closeForm()" class="p-1 rounded-full hover:bg-emerald-700">✕</button>
+      </div>
+
+      <form id="orderForm" onsubmit="saveOrder(event)" class="p-4 overflow-y-auto space-y-3 text-sm">
+        <input type="hidden" id="editId" />
+        <input type="hidden" id="existingImageUrl" />
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">วันที่รับงาน</label>
+            <input type="date" id="orderDate" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">กำหนดส่งงาน *</label>
+            <input type="date" id="dueDate" required class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+          </div>
         </div>
-    </header>
 
-    <!-- Main Container -->
-    <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อลูกค้า *</label>
+            <input type="text" id="customerName" required placeholder="เช่น คุณกิตติชัย" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">เบอร์โทร</label>
+            <input type="tel" id="phone" placeholder="08x-xxx-xxxx" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+          </div>
+        </div>
 
-        <!-- Urgent Notification Banner (Shown dynamically if orders due within 7 days) -->
-        <div id="urgent-banner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-start gap-3 shadow-sm">
-            <div class="bg-amber-100 text-amber-700 p-2 rounded-xl shrink-0">
-                <i data-lucide="clock-alert" class="w-5 h-5"></i>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">ชื่องาน / ประเภทเสื้อ *</label>
+          <input type="text" id="itemTitle" required placeholder="เช่น เสื้อชายอัดกาว สักกะปิ" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">ราคาเต็ม (฿)</label>
+            <input type="number" id="totalPrice" oninput="calcBalance()" value="0" min="0" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">มัดจำ (฿)</label>
+            <input type="number" id="deposit" oninput="calcBalance()" value="0" min="0" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">คงเหลือ (฿)</label>
+            <input type="number" id="balance" readonly class="w-full px-3 py-2 border rounded-lg bg-slate-100 font-bold text-amber-700 outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">รายละเอียด / สเปก (ขึ้นต้นบรรทัดด้วย * เพื่อเน้นจุดสำคัญ)</label>
+          <textarea id="specs" rows="4" placeholder="- ผ้าพื้น&#10;* แขนสั้น&#10;* กระดุมผสม&#10;- ยาว 23 นิ้ว" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">สถานะงาน</label>
+          <select id="status" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
+            <option value="กำลังดำเนินการ">กำลังดำเนินการ</option>
+            <option value="รอตัดเย็บ">รอตัดเย็บ</option>
+            <option value="ตัดเย็บเสร็จแล้ว">ตัดเย็บเสร็จแล้ว (รอรับ)</option>
+            <option value="ส่งงานแล้ว">ส่งงานแล้ว</option>
+          </select>
+        </div>
+
+        <!-- Photo Upload -->
+        <div class="border border-dashed border-emerald-300 rounded-xl p-3 bg-emerald-50/50">
+          <label class="block text-xs font-semibold text-emerald-800 mb-1.5">📷 ถ่ายรูป / แนบรูปภาพ (ผ้า, แบบ, ใบงาน)</label>
+          <input type="file" id="imageInput" accept="image/*" onchange="previewImage(event)" class="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-700 file:text-white hover:file:bg-emerald-600" />
+          <div id="imagePreviewWrap" class="hidden mt-2 relative inline-block">
+            <img id="imagePreview" class="h-32 rounded-lg object-cover border shadow-sm" />
+            <button type="button" onclick="clearImage()" class="absolute -top-2 -right-2 bg-red-600 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center shadow">✕</button>
+          </div>
+          <p class="text-[10px] text-slate-500 mt-1">ระบบจะย่อขนาดรูปอัตโนมัติและเก็บใน Google Drive ของคุณ</p>
+        </div>
+
+        <div class="pt-2 flex gap-2">
+          <button type="button" onclick="closeForm()" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">ยกเลิก</button>
+          <button type="submit" id="saveBtn" class="flex-1 py-2.5 rounded-xl bg-emerald-700 text-white font-semibold hover:bg-emerald-600 active:scale-95 transition">บันทึกข้อมูล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Image Lightbox -->
+  <div id="imgModal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+    <img id="imgModalSrc" class="max-w-full max-h-[90vh] rounded-xl shadow-2xl" />
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbxuv8hQUvZ0URxZreU1jfU-jpVif-abf4NcYQj5CbG3GxBeKGSpC2ZR8QPVb00gdJwu/exec";
+
+    let orders = [];
+    let currentTab = 'active';
+    let compressedBase64 = '';
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      loadOrders();
+    });
+
+    function setSyncStatus(text, isError = false) {
+      const el = document.getElementById('syncStatus');
+      el.textContent = text;
+      el.className = isError ? 'text-[11px] text-amber-300' : 'text-[11px] text-emerald-200';
+    }
+
+    async function loadOrders() {
+      const loading = document.getElementById('loadingBox');
+      const icon = document.getElementById('refreshIcon');
+      loading.classList.remove('hidden');
+      icon.classList.add('animate-spin');
+      setSyncStatus('กำลังซิงก์ข้อมูล...');
+
+      try {
+        const res = await fetch(API_URL + '?t=' + Date.now());
+        const data = await res.json();
+        if (data.status === 'ok') {
+          orders = (data.orders || []).map(o => ({
+            ...o,
+            id: String(o.id),
+            orderDate: normalizeDate(o.orderDate),
+            dueDate: normalizeDate(o.dueDate),
+            completedDate: normalizeDate(o.completedDate),
+            phone: String(o.phone || '').replace(/^'/, ''),
+            totalPrice: Number(o.totalPrice) || 0,
+            deposit: Number(o.deposit) || 0,
+            balance: Number(o.balance) || 0
+          }));
+          localStorage.setItem('tailor_cache', JSON.stringify(orders));
+          setSyncStatus('ซิงก์ล่าสุด: ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }));
+        } else {
+          throw new Error('Bad response');
+        }
+      } catch (err) {
+        const cached = localStorage.getItem('tailor_cache');
+        if (cached) orders = JSON.parse(cached);
+        setSyncStatus('ออฟไลน์ (แสดงข้อมูลแคช)', true);
+      } finally {
+        loading.classList.add('hidden');
+        icon.classList.remove('animate-spin');
+        renderOrders();
+      }
+    }
+
+    function normalizeDate(val) {
+      if (!val) return '';
+      const s = String(val);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const d = new Date(s);
+      if (isNaN(d.getTime())) return s;
+      return d.toISOString().split('T')[0];
+    }
+
+    function formatThaiDate(dateStr) {
+      if (!dateStr) return '-';
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return dateStr;
+      return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      const tabActive = document.getElementById('tabActive');
+      const tabDone = document.getElementById('tabDone');
+      if (tab === 'active') {
+        tabActive.className = 'flex-1 py-2.5 font-semibold border-b-2 border-white text-white';
+        tabDone.className = 'flex-1 py-2.5 font-medium border-b-2 border-transparent text-emerald-200 hover:text-white';
+      } else {
+        tabDone.className = 'flex-1 py-2.5 font-semibold border-b-2 border-white text-white';
+        tabActive.className = 'flex-1 py-2.5 font-medium border-b-2 border-transparent text-emerald-200 hover:text-white';
+      }
+      renderOrders();
+    }
+
+    function renderOrders() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const activeList = orders.filter(o => o.status !== 'ส่งงานแล้ว');
+      const doneList = orders.filter(o => o.status === 'ส่งงานแล้ว');
+
+      document.getElementById('countActive').textContent = activeList.length;
+      document.getElementById('countDone').textContent = doneList.length;
+
+      let list = currentTab === 'active' ? activeList : doneList;
+      if (q) {
+        list = list.filter(o =>
+          (o.customerName || '').toLowerCase().includes(q) ||
+          (o.phone || '').toLowerCase().includes(q) ||
+          (o.itemTitle || '').toLowerCase().includes(q) ||
+          (o.specs || '').toLowerCase().includes(q)
+        );
+      }
+
+      // Sort: active by dueDate asc, done by completedDate desc
+      list.sort((a, b) => {
+        if (currentTab === 'active') return (a.dueDate || '9999').localeCompare(b.dueDate || '9999');
+        return (b.completedDate || b.dueDate || '').localeCompare(a.completedDate || a.dueDate || '');
+      });
+
+      // Summary
+      const sumTotal = list.reduce((s, o) => s + (o.totalPrice || 0), 0);
+      const sumBal = list.reduce((s, o) => s + (o.balance || 0), 0);
+      document.getElementById('sumCount').textContent = list.length;
+      document.getElementById('sumTotal').textContent = sumTotal.toLocaleString();
+      document.getElementById('sumBalanceLabel').textContent = currentTab === 'active' ? 'ค้างรับ (฿)' : 'คงเหลือค้าง (฿)';
+      document.getElementById('sumBalance').textContent = sumBal.toLocaleString();
+
+      const container = document.getElementById('orderList');
+      const emptyBox = document.getElementById('emptyBox');
+      if (list.length === 0) {
+        container.innerHTML = '';
+        emptyBox.classList.remove('hidden');
+        return;
+      }
+      emptyBox.classList.add('hidden');
+
+      container.innerHTML = list.map(o => {
+        const specsHtml = (o.specs || '').split('\n').filter(l => l.trim()).map(line => {
+          const isHighlight = line.trim().startsWith('*');
+          return `<div class="${isHighlight ? 'text-rose-700 font-semibold bg-rose-50 px-1.5 py-0.5 rounded inline-block mr-1 mb-1' : 'text-slate-600'} text-xs">${escapeHtml(line)}</div>`;
+        }).join('');
+
+        const imgHtml = o.imageUrl
+          ? `<img src="${escapeHtml(o.imageUrl)}" onclick="openImg('${escapeHtml(o.imageUrl)}')" class="w-16 h-16 rounded-lg object-cover border border-slate-200 cursor-pointer flex-shrink-0" />`
+          : '';
+
+        const statusBadge = o.status === 'ส่งงานแล้ว'
+          ? 'bg-slate-200 text-slate-700'
+          : o.status === 'ตัดเย็บเสร็จแล้ว'
+            ? 'bg-emerald-100 text-emerald-800'
+            : 'bg-amber-100 text-amber-800';
+
+        return `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${statusBadge}">${escapeHtml(o.status || 'กำลังดำเนินการ')}</span>
+              <h3 class="text-base font-bold text-slate-900 mt-1">${escapeHtml(o.customerName)}</h3>
+              ${o.phone ? `<a href="tel:${escapeHtml(o.phone)}" class="text-xs text-emerald-700 font-medium">📞 ${escapeHtml(o.phone)}</a>` : ''}
             </div>
+            <div class="text-right">
+              <div class="text-[11px] text-slate-500">กำหนดส่ง</div>
+              <div class="text-sm font-bold text-emerald-800">${formatThaiDate(o.dueDate)}</div>
+              ${o.status === 'ส่งงานแล้ว' && o.completedDate ? `<div class="text-[10px] text-slate-400">ส่งเมื่อ ${formatThaiDate(o.completedDate)}</div>` : ''}
+            </div>
+          </div>
+
+          <div class="flex gap-3 items-start pt-1 border-t border-slate-100">
+            ${imgHtml}
             <div class="flex-1 min-w-0">
-                <h3 class="text-sm font-bold text-amber-900">แจ้งเตือนงานใกล้กำหนดส่ง</h3>
-                <p id="urgent-banner-text" class="text-xs text-amber-800 mt-0.5 leading-relaxed"></p>
+              <div class="text-sm font-semibold text-slate-800 mb-1">${escapeHtml(o.itemTitle)}</div>
+              <div class="space-y-0.5">${specsHtml}</div>
             </div>
-        </div>
-
-        <!-- Search & Filter Bar -->
-        <div class="space-y-2.5">
-            <div class="relative">
-                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                <input type="text" id="search-input" oninput="renderOrders()" placeholder="ค้นหาชื่อลูกค้า, เบอร์โทร, แบบเสื้อ..." 
-                    class="w-full bg-white border border-slate-200 rounded-2xl py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 shadow-sm">
-            </div>
-
-            <!-- Status Filter Pills -->
-            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="filter-pills">
-                <button onclick="setFilter('ทั้งหมด')" data-status="ทั้งหมด" class="filter-btn active px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-brand-700 text-white shadow-sm transition-all">ทั้งหมด</button>
-                <button onclick="setFilter('รับงานแล้ว')" data-status="รับงานแล้ว" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-all">รับงานแล้ว</button>
-                <button onclick="setFilter('กำลังตัดเย็บ')" data-status="กำลังตัดเย็บ" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-all">กำลังตัดเย็บ</button>
-                <button onclick="setFilter('เสร็จรอรับ')" data-status="เสร็จรอรับ" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-all">เสร็จรอรับ</button>
-                <button onclick="setFilter('ส่งมอบแล้ว')" data-status="ส่งมอบแล้ว" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-all">ส่งมอบแล้ว</button>
-            </div>
-        </div>
-
-        <!-- Orders List Container -->
-        <div id="orders-list" class="space-y-4 pb-6">
-            <!-- Order cards will be injected here via JS -->
-        </div>
-
-        <!-- Empty State -->
-        <div id="empty-state" class="hidden text-center py-12 bg-white rounded-3xl border border-dashed border-slate-300">
-            <div class="bg-slate-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3 text-slate-400">
-                <i data-lucide="clipboard-list" class="w-8 h-8"></i>
-            </div>
-            <h3 class="text-slate-700 font-semibold">ไม่พบรายการใบงาน</h3>
-            <p class="text-slate-400 text-xs mt-1">ลองเปลี่ยนคำค้นหา หรือกด "รับงานใหม่" เพื่อเริ่มต้น</p>
-        </div>
-
-    </main>
-
-    <!-- Floating Action Button (Mobile convenience) -->
-    <button onclick="openModal()" aria-label="เพิ่มใบรับงาน"
-        class="fixed bottom-5 right-5 z-20 bg-brand-700 hover:bg-brand-800 active:scale-95 text-white w-14 h-14 rounded-2xl shadow-xl flex items-center justify-center transition-all border-2 border-white">
-        <i data-lucide="plus" class="w-7 h-7 stroke-[2.5]"></i>
-    </button>
-
-    <!-- Add / Edit Order Modal (Bottom Sheet on Mobile) -->
-    <div id="order-modal" class="fixed inset-0 z-50 hidden">
-        <!-- Backdrop -->
-        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" onclick="closeModal()"></div>
-        
-        <!-- Sheet Content -->
-        <div class="absolute inset-x-0 bottom-0 sm:inset-0 sm:flex sm:items-center sm:justify-center pointer-events-none">
-            <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col pointer-events-auto animate-slide-up">
-                
-                <!-- Modal Header -->
-                <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 shrink-0">
-                    <div class="flex items-center gap-2">
-                        <div class="bg-brand-50 text-brand-700 p-2 rounded-xl">
-                            <i data-lucide="file-edit" class="w-5 h-5"></i>
-                        </div>
-                        <h2 id="modal-title" class="text-lg font-bold text-slate-800">เพิ่มใบรับงานใหม่</h2>
-                    </div>
-                    <button onclick="closeModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
-
-                <!-- Modal Form Body (Scrollable) -->
-                <form id="order-form" onsubmit="saveOrder(event)" class="p-5 overflow-y-auto space-y-4 flex-1">
-                    <input type="hidden" id="form-id">
-
-                    <!-- Dates Row -->
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">วันที่รับงาน *</label>
-                            <input type="date" id="form-receive-date" required
-                                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-brand-700 mb-1">กำหนดส่ง *</label>
-                            <input type="date" id="form-due-date" required
-                                class="w-full bg-emerald-50/60 border border-brand-200 rounded-xl px-3 py-2.5 text-sm font-medium text-brand-900 focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none">
-                        </div>
-                    </div>
-
-                    <!-- Customer Info -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อลูกค้า *</label>
-                            <input type="text" id="form-customer" required placeholder="เช่น K. กิตติชัย"
-                                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">เบอร์โทรศัพท์</label>
-                            <input type="tel" id="form-phone" placeholder="08xxxxxxxx"
-                                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none">
-                        </div>
-                    </div>
-
-                    <!-- Item Title -->
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">รายการ / แบบเสื้อ / สี *</label>
-                        <input type="text" id="form-item" required placeholder="เช่น เสื้อชายอัดกาว สีกะปิ"
-                            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none">
-                    </div>
-
-                    <!-- Pricing Box -->
-                    <div class="bg-brand-50/70 border border-brand-100 rounded-2xl p-3.5 space-y-3">
-                        <div class="grid grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">ยอดรวมทั้งหมด (บาท) *</label>
-                                <input type="number" id="form-total" min="0" required oninput="calcRemaining()" placeholder="690"
-                                    class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-base font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">มัดจำแล้ว (บาท)</label>
-                                <input type="number" id="form-deposit" min="0" oninput="calcRemaining()" placeholder="500"
-                                    class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-base font-bold text-emerald-700 focus:ring-2 focus:ring-brand-500 outline-none">
-                            </div>
-                        </div>
-                        <div class="flex items-center justify-between pt-2 border-t border-brand-200/60">
-                            <span class="text-xs font-semibold text-brand-900">ชำระวันรับเสื้อ (คำนวณอัตโนมัติ)</span>
-                            <span class="text-lg font-bold text-brand-800"><span id="form-remaining-display">0</span> บาท</span>
-                        </div>
-                    </div>
-
-                    <!-- Measurements -->
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">ขนาดหลัก (Measurements)</label>
-                        <div class="grid grid-cols-2 gap-3">
-                            <input type="text" id="form-length" placeholder='เช่น ยาว 23"'
-                                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none">
-                            <input type="text" id="form-sleeve" placeholder='เช่น แขนเสื้อยาว 9"'
-                                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none">
-                        </div>
-                    </div>
-
-                    <!-- Dynamic Specifications -->
-                    <div>
-                        <div class="flex items-center justify-between mb-1.5">
-                            <label class="block text-xs font-semibold text-slate-600">รายละเอียดสเปกงาน</label>
-                            <button type="button" onclick="addSpecRow()" class="text-xs font-semibold text-brand-700 hover:text-brand-800 flex items-center gap-1 bg-brand-50 px-2.5 py-1 rounded-lg">
-                                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> เพิ่มรายการ
-                            </button>
-                        </div>
-                        <p class="text-[11px] text-slate-400 mb-2">กดดาว (*) ด้านหน้าเพื่อไฮไลต์จุดเน้นสำคัญให้ช่างไม่พลาด</p>
-                        <div id="specs-container" class="space-y-2">
-                            <!-- Dynamic spec rows injected here -->
-                        </div>
-                    </div>
-
-                    <!-- Status -->
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">สถานะงาน</label>
-                        <select id="form-status" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none">
-                            <option value="รับงานแล้ว">รับงานแล้ว</option>
-                            <option value="กำลังตัดเย็บ">กำลังตัดเย็บ</option>
-                            <option value="เสร็จรอรับ">เสร็จรอรับ</option>
-                            <option value="ส่งมอบแล้ว">ส่งมอบแล้ว</option>
-                        </select>
-                    </div>
-
-                    <!-- Submit Button inside form flow -->
-                    <div class="pt-3 flex gap-2.5">
-                        <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-2xl border border-slate-200 text-slate-600 font-semibold text-sm hover:bg-slate-50 transition-all">
-                            ยกเลิก
-                        </button>
-                        <button type="submit" class="flex-[2] py-3 rounded-2xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-sm shadow-lg shadow-brand-700/25 active:scale-[0.99] transition-all flex items-center justify-center gap-2">
-                            <i data-lucide="save" class="w-4 h-4"></i> บันทึกใบงาน
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- Custom Confirm Delete Modal (No native confirm/alert) -->
-    <div id="confirm-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
-        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeConfirmModal()"></div>
-        <div class="bg-white rounded-3xl p-5 w-full max-w-xs relative z-10 shadow-2xl text-center">
-            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3">
-                <i data-lucide="trash-2" class="w-6 h-6"></i>
-            </div>
-            <h3 class="text-base font-bold text-slate-800">ยืนยันการลบใบงาน?</h3>
-            <p class="text-xs text-slate-500 mt-1 mb-4">ข้อมูลใบงานนี้จะถูกลบออกจากระบบถาวร</p>
-            <div class="flex gap-2">
-                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm">ยกเลิก</button>
-                <button id="confirm-delete-btn" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-semibold text-sm shadow-md">ลบข้อมูล</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Toast Notification -->
-    <div id="toast" class="fixed top-24 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-all duration-300 translate-y-[-10px]">
-        <div class="bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl text-sm font-medium flex items-center gap-2 whitespace-nowrap">
-            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
-            <span id="toast-msg">บันทึกเรียบร้อย</span>
-        </div>
-    </div>
-
-    <script>
-        // Storage Key
-        const STORAGE_KEY = 'tailoring_tracker_orders_v1';
-
-        // Default Pre-loaded Order from actual job ticket
-        const DEFAULT_ORDERS = [
-            {
-                id: 'ord-kittichai-001',
-                customer: 'K. กิตติชัย',
-                phone: '0869131816',
-                receiveDate: '2026-12-26',
-                dueDate: '2027-01-20',
-                total: 690,
-                deposit: 500,
-                item: 'เสื้อชายอัดกาว สีกะปิ',
-                length: 'ยาว 23"',
-                sleeve: 'แขนเสื้อยาว 9"',
-                specs: [
-                    { text: 'ผ้าเมือง', important: false },
-                    { text: 'แขนสั้น', important: true },
-                    { text: 'กระดุมผสม', important: true }
-                ],
-                status: 'กำลังตัดเย็บ',
-                createdAt: new Date().toISOString()
-            }
-        ];
-
-        // Global State
-        let orders = [];
-        let currentFilter = 'ทั้งหมด';
-        let deleteTargetId = null;
-
-        // Thai Month Abbreviations
-        const THAI_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-
-        // Format YYYY-MM-DD to Thai Short Date (e.g., 26 ธ.ค. 69)
-        function formatThaiDate(dateStr) {
-            if (!dateStr) return '-';
-            const [y, m, d] = dateStr.split('-').map(Number);
-            const thaiYear = (y + 543) % 100;
-            return `${d} ${THAI_MONTHS[m - 1]} ${thaiYear}`;
-        }
-
-        // Calculate days remaining until dueDate
-        function getDaysUntil(dueDateStr) {
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            const due = new Date(dueDateStr);
-            due.setHours(0, 0, 0, 0);
-            const diffTime = due - today;
-            return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-        }
-
-        // Load data from LocalStorage
-        function loadOrders() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (raw) {
-                    orders = JSON.parse(raw);
-                } else {
-                    orders = JSON.parse(JSON.stringify(DEFAULT_ORDERS));
-                    saveToStorage();
-                }
-            } catch (e) {
-                console.error('Error loading storage:', e);
-                orders = JSON.parse(JSON.stringify(DEFAULT_ORDERS));
-            }
-        }
-
-        function saveToStorage() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
-            } catch (e) {
-                console.error('Error saving storage:', e);
-            }
-        }
-
-        // Show Toast Message
-        function showToast(msg) {
-            const toast = document.getElementById('toast');
-            document.getElementById('toast-msg').textContent = msg;
-            toast.classList.remove('opacity-0', 'translate-y-[-10px]');
-            toast.classList.add('opacity-100', 'translate-y-0');
-            setTimeout(() => {
-                toast.classList.remove('opacity-100', 'translate-y-0');
-                toast.classList.add('opacity-0', 'translate-y-[-10px]');
-            }, 2600);
-        }
-
-        // Status Badge Styling
-        function getStatusStyle(status) {
-            switch (status) {
-                case 'รับงานแล้ว': return 'bg-sky-100 text-sky-800 border-sky-200';
-                case 'กำลังตัดเย็บ': return 'bg-amber-100 text-amber-800 border-amber-200';
-                case 'เสร็จรอรับ': return 'bg-emerald-100 text-emerald-800 border-emerald-200';
-                case 'ส่งมอบแล้ว': return 'bg-slate-200 text-slate-600 border-slate-300';
-                default: return 'bg-slate-100 text-slate-700 border-slate-200';
-            }
-        }
-
-        // Update Dashboard Stats & Urgent Banner
-        function updateDashboard() {
-            const activeOrders = orders.filter(o => o.status !== 'ส่งมอบแล้ว');
-            const totalBalance = activeOrders.reduce((sum, o) => sum + Math.max(0, (o.total || 0) - (o.deposit || 0)), 0);
-            const urgentOrders = activeOrders.filter(o => {
-                const days = getDaysUntil(o.dueDate);
-                return days <= 7;
-            });
-
-            document.getElementById('stat-pending').innerHTML = `${activeOrders.length} <span class="text-xs font-normal">งาน</span>`;
-            document.getElementById('stat-balance').innerHTML = `${totalBalance.toLocaleString()} <span class="text-xs font-normal">฿</span>`;
-            document.getElementById('stat-urgent').innerHTML = `${urgentOrders.length} <span class="text-xs font-normal text-white">งาน</span>`;
-
-            const banner = document.getElementById('urgent-banner');
-            const bannerText = document.getElementById('urgent-banner-text');
-            if (urgentOrders.length > 0) {
-                const veryUrgent = urgentOrders.filter(o => getDaysUntil(o.dueDate) <= 3);
-                if (veryUrgent.length > 0) {
-                    bannerText.innerHTML = `มีงานเร่งด่วนภายใน 3 วัน <strong>${veryUrgent.length} งาน</strong> (${veryUrgent.map(o => o.customer).join(', ')}) โปรดเร่งตัดเย็บและแจ้งลูกค้า`;
-                } else {
-                    bannerText.innerHTML = `มีงานที่จะครบกำหนดส่งภายใน 7 วัน จำนวน <strong>${urgentOrders.length} งาน</strong>`;
-                }
-                banner.classList.remove('hidden');
-            } else {
-                banner.classList.add('hidden');
-            }
-        }
-
-        // Set Active Filter
-        function setFilter(status) {
-            currentFilter = status;
-            document.querySelectorAll('.filter-btn').forEach(btn => {
-                if (btn.dataset.status === status) {
-                    btn.className = 'filter-btn active px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-brand-700 text-white shadow-sm transition-all';
-                } else {
-                    btn.className = 'filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-all';
-                }
-            });
-            renderOrders();
-        }
-
-        // Render Orders List
-        function renderOrders() {
-            updateDashboard();
-            const query = document.getElementById('search-input').value.trim().toLowerCase();
-            const container = document.getElementById('orders-list');
-            const emptyState = document.getElementById('empty-state');
-
-            // Sort by dueDate ascending (urgent first), delivered last
-            const filtered = orders.filter(o => {
-                const matchStatus = currentFilter === 'ทั้งหมด' || o.status === currentFilter;
-                const matchQuery = !query || 
-                    o.customer.toLowerCase().includes(query) ||
-                    (o.phone && o.phone.includes(query)) ||
-                    o.item.toLowerCase().includes(query);
-                return matchStatus && matchQuery;
-            }).sort((a, b) => {
-                if (a.status === 'ส่งมอบแล้ว' && b.status !== 'ส่งมอบแล้ว') return 1;
-                if (a.status !== 'ส่งมอบแล้ว' && b.status === 'ส่งมอบแล้ว') return -1;
-                return new Date(a.dueDate) - new Date(b.dueDate);
-            });
-
-            if (filtered.length === 0) {
-                container.innerHTML = '';
-                emptyState.classList.remove('hidden');
-                return;
-            }
-            emptyState.classList.add('hidden');
-
-            container.innerHTML = filtered.map(order => {
-                const remaining = Math.max(0, (order.total || 0) - (order.deposit || 0));
-                const daysLeft = getDaysUntil(order.dueDate);
-                
-                // Due Date Badge
-                let dueBadge = '';
-                if (order.status !== 'ส่งมอบแล้ว') {
-                    if (daysLeft < 0) {
-                        dueBadge = `<span class="text-[11px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-200">เลยกำหนด ${Math.abs(daysLeft)} วัน</span>`;
-                    } else if (daysLeft === 0) {
-                        dueBadge = `<span class="text-[11px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-200">ส่งวันนี้!</span>`;
-                    } else if (daysLeft <= 3) {
-                        dueBadge = `<span class="text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200">อีก ${daysLeft} วัน</span>`;
-                    } else {
-                        dueBadge = `<span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg">อีก ${daysLeft} วัน</span>`;
-                    }
-                }
-
-                // Specs HTML
-                const specsHtml = (order.specs || []).map(spec => {
-                    if (spec.important) {
-                        return `<li class="flex items-start gap-1.5 text-sm font-bold text-brand-900 bg-amber-50 border border-amber-200/80 px-2.5 py-1 rounded-xl">
-                            <span class="text-amber-600 font-black text-base leading-none mt-0.5">*</span>
-                            <span>${escapeHtml(spec.text)}</span>
-                        </li>`;
-                    }
-                    return `<li class="flex items-start gap-1.5 text-sm text-slate-700 px-2.5 py-0.5">
-                        <span class="text-slate-400">•</span>
-                        <span>${escapeHtml(spec.text)}</span>
-                    </li>`;
-                }).join('');
-
-                // Measurements HTML
-                const measHtml = (order.length || order.sleeve) ? `
-                    <div class="flex flex-wrap gap-2 mt-2 pt-2 border-t border-dashed border-slate-200">
-                        ${order.length ? `<span class="inline-flex items-center gap-1 text-xs font-semibold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg"><i data-lucide="ruler" class="w-3 h-3"></i> ${escapeHtml(order.length)}</span>` : ''}
-                        ${order.sleeve ? `<span class="inline-flex items-center gap-1 text-xs font-semibold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg"><i data-lucide="ruler" class="w-3 h-3"></i> ${escapeHtml(order.sleeve)}</span>` : ''}
-                    </div>
-                ` : '';
-
-                const gcalUrl = buildGoogleCalendarUrl(order);
-
-                return `
-                <article class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden transition-all">
-                    <!-- Card Header: Due Date & Status -->
-                    <div class="bg-emerald-50/50 px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <div class="flex items-center gap-1 text-brand-800 font-bold text-sm">
-                                <i data-lucide="calendar-check" class="w-4 h-4"></i>
-                                <span>ส่ง: ${formatThaiDate(order.dueDate)}</span>
-                            </div>
-                            ${dueBadge}
-                        </div>
-                        <span class="text-[11px] font-bold px-2.5 py-1 rounded-xl border ${getStatusStyle(order.status)} shrink-0">
-                            ${order.status}
-                        </span>
-                    </div>
-
-                    <!-- Card Body -->
-                    <div class="p-4 space-y-3">
-                        <!-- Customer & Call Button -->
-                        <div class="flex items-start justify-between gap-3">
-                            <div>
-                                <h2 class="text-lg font-bold text-slate-900 leading-tight">${escapeHtml(order.customer)}</h2>
-                                <p class="text-xs text-slate-400 mt-0.5">รับงาน: ${formatThaiDate(order.receiveDate)}</p>
-                            </div>
-                            ${order.phone ? `
-                            <a href="tel:${escapeHtml(order.phone)}" class="inline-flex items-center gap-1.5 bg-brand-50 hover:bg-brand-100 active:scale-95 text-brand-800 font-semibold text-xs px-3 py-2 rounded-2xl border border-brand-200 transition-all shrink-0">
-                                <i data-lucide="phone" class="w-3.5 h-3.5"></i>
-                                <span>${escapeHtml(order.phone)}</span>
-                            </a>` : ''}
-                        </div>
-
-                        <!-- Item & Specs Box -->
-                        <div class="bg-slate-50/80 border border-slate-200/70 rounded-2xl p-3">
-                            <div class="flex items-center gap-2 text-brand-800 font-bold text-sm mb-2">
-                                <i data-lucide="shirt" class="w-4 h-4 shrink-0"></i>
-                                <span>${escapeHtml(order.item)}</span>
-                            </div>
-                            <ul class="space-y-1">
-                                ${specsHtml}
-                            </ul>
-                            ${measHtml}
-                        </div>
-
-                        <!-- Pricing Summary Bar -->
-                        <div class="grid grid-cols-3 gap-2 bg-white border border-slate-200 rounded-2xl p-2.5 text-center">
-                            <div>
-                                <div class="text-[10px] text-slate-400 font-medium">ยอดรวม</div>
-                                <div class="text-sm font-bold text-slate-700">${(order.total || 0).toLocaleString()}.-</div>
-                            </div>
-                            <div class="border-x border-slate-100">
-                                <div class="text-[10px] text-emerald-600 font-medium">มัดจำแล้ว</div>
-                                <div class="text-sm font-bold text-emerald-700">${(order.deposit || 0).toLocaleString()}.-</div>
-                            </div>
-                            <div>
-                                <div class="text-[10px] text-brand-800 font-bold">ชำระวันรับเสื้อ</div>
-                                <div class="text-base font-extrabold text-brand-700 underline decoration-2 underline-offset-2">${remaining.toLocaleString()}.-</div>
-                            </div>
-                        </div>
-
-                        <!-- Calendar Integration Buttons -->
-                        <div class="grid grid-cols-2 gap-2 pt-1">
-                            <a href="${gcalUrl}" target="_blank" rel="noopener noreferrer"
-                                class="flex items-center justify-center gap-1.5 bg-white hover:bg-emerald-50 text-brand-800 border border-brand-200 py-2.5 px-3 rounded-2xl text-xs font-bold shadow-sm active:scale-95 transition-all">
-                                <i data-lucide="calendar-plus" class="w-4 h-4 text-brand-600"></i>
-                                <span>ผูกปฏิทิน Google</span>
-                            </a>
-                            <button onclick="downloadICS('${order.id}')"
-                                class="flex items-center justify-center gap-1.5 bg-brand-700 hover:bg-brand-800 text-white py-2.5 px-3 rounded-2xl text-xs font-bold shadow-sm active:scale-95 transition-all">
-                                <i data-lucide="bell-plus" class="w-4 h-4"></i>
-                                <span>โหลดแจ้งเตือน .ics</span>
-                            </button>
-                        </div>
-
-                        <!-- Utility Actions Row -->
-                        <div class="flex items-center justify-between pt-2 border-t border-slate-100">
-                            <button onclick="copySummary('${order.id}')" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 px-2.5 py-1.5 rounded-xl transition-all">
-                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                                <span>คัดลอกสรุปส่ง LINE</span>
-                            </button>
-                            <div class="flex items-center gap-1">
-                                <button onclick="editOrder('${order.id}')" class="p-2 text-slate-500 hover:text-brand-700 hover:bg-brand-50 rounded-xl transition-all" title="แก้ไข">
-                                    <i data-lucide="pencil" class="w-4 h-4"></i>
-                                </button>
-                                <button onclick="promptDelete('${order.id}')" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all" title="ลบ">
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </article>
-                `;
-            }).join('');
-
-            lucide.createIcons();
-        }
-
-        // Escape HTML helper
-        function escapeHtml(str) {
-            if (!str) return '';
-            return String(str).replace(/[&<>"']/g, m => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            })[m]);
-        }
-
-        // Build plain text summary for Calendar / LINE
-        function buildOrderSummaryText(order) {
-            const remaining = Math.max(0, (order.total || 0) - (order.deposit || 0));
-            const specsLines = (order.specs || []).map(s => s.important ? `* ${s.text}` : `- ${s.text}`).join('\n');
-            const measLines = [order.length, order.sleeve].filter(Boolean).map(m => `- ${m}`).join('\n');
-            return `รายการตัดเย็บ: ${order.item}\n` +
-                `ลูกค้า: ${order.customer}${order.phone ? ` (โทร. ${order.phone})` : ''}\n` +
-                `รับงาน: ${formatThaiDate(order.receiveDate)}\n` +
-                `กำหนดส่ง: ${formatThaiDate(order.dueDate)}\n` +
-                `------------------\n` +
-                `ยอดรวม: ${order.total.toLocaleString()} บาท\n` +
-                `มัดจำแล้ว: ${(order.deposit || 0).toLocaleString()} บาท\n` +
-                `ชำระวันรับเสื้อ: ${remaining.toLocaleString()} บาท\n` +
-                `------------------\n` +
-                `รายละเอียดสเปก:\n${specsLines}` +
-                (measLines ? `\n${measLines}` : '');
-        }
-
-        // Copy summary for LINE using document.execCommand('copy')
-        function copySummary(id) {
-            const order = orders.find(o => o.id === id);
-            if (!order) return;
-            const text = buildOrderSummaryText(order);
-            const textarea = document.createElement('textarea');
-            textarea.value = text;
-            textarea.style.position = 'fixed';
-            textarea.style.opacity = '0';
-            document.body.appendChild(textarea);
-            textarea.select();
-            try {
-                document.execCommand('copy');
-                showToast('คัดลอกสรุปให้ลูกค้าเรียบร้อยแล้ว');
-            } catch (err) {
-                showToast('ไม่สามารถคัดลอกได้');
-            }
-            document.body.removeChild(textarea);
-        }
-
-        // Build Google Calendar URL
-        function buildGoogleCalendarUrl(order) {
-            const title = `ส่งงานตัดเย็บ: ${order.customer} (${order.item})`;
-            const details = buildOrderSummaryText(order);
-            // All-day event format YYYYMMDD/YYYYMMDD (end date is exclusive +1 day)
-            const start = order.dueDate.replace(/-/g, '');
-            const endDateObj = new Date(order.dueDate);
-            endDateObj.setDate(endDateObj.getDate() + 1);
-            const end = endDateObj.toISOString().slice(0, 10).replace(/-/g, '');
-            return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${start}/${end}&details=${encodeURIComponent(details)}`;
-        }
-
-        // Download .ics file with VALARM (3 days & 1 day before)
-        function downloadICS(id) {
-            const order = orders.find(o => o.id === id);
-            if (!order) return;
-
-            const start = order.dueDate.replace(/-/g, '');
-            const endDateObj = new Date(order.dueDate);
-            endDateObj.setDate(endDateObj.getDate() + 1);
-            const end = endDateObj.toISOString().slice(0, 10).replace(/-/g, '');
-            const dtStamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-            const summary = `ส่งงานตัดเย็บ: ${order.customer} (${order.item})`;
-            const description = buildOrderSummaryText(order).replace(/\n/g, '\\n');
-
-            const icsContent = [
-                'BEGIN:VCALENDAR',
-                'VERSION:2.0',
-                'PRODID:-//Tailoring Tracker//TH',
-                'CALSCALE:GREGORIAN',
-                'METHOD:PUBLISH',
-                'BEGIN:VEVENT',
-                `UID:${order.id}@tailoring-tracker.local`,
-                `DTSTAMP:${dtStamp}`,
-                `DTSTART;VALUE=DATE:${start}`,
-                `DTEND;VALUE=DATE:${end}`,
-                `SUMMARY:${summary}`,
-                `DESCRIPTION:${description}`,
-                'BEGIN:VALARM',
-                'TRIGGER:-P3D',
-                'ACTION:DISPLAY',
-                `DESCRIPTION:แจ้งเตือนล่วงหน้า 3 วัน: ${summary}`,
-                'END:VALARM',
-                'BEGIN:VALARM',
-                'TRIGGER:-P1D',
-                'ACTION:DISPLAY',
-                `DESCRIPTION:แจ้งเตือนพรุ่งนี้ส่งงาน: ${summary}`,
-                'END:VALARM',
-                'END:VEVENT',
-                'END:VCALENDAR'
-            ].join('\r\n');
-
-            const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `ส่งงาน_${order.customer.replace(/\s+/g, '_')}_${order.dueDate}.ics`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showToast('ดาวน์โหลดไฟล์ .ics (เตือนล่วงหน้า 3 วัน & 1 วัน) แล้ว');
-        }
-
-        // Modal Functions
-        function openModal(isEdit = false) {
-            const modal = document.getElementById('order-modal');
-            modal.classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
-
-            if (!isEdit) {
-                document.getElementById('modal-title').textContent = 'เพิ่มใบรับงานใหม่';
-                document.getElementById('order-form').reset();
-                document.getElementById('form-id').value = '';
-                document.getElementById('form-receive-date').value = new Date().toISOString().slice(0, 10);
-                // Default due date +14 days
-                const due = new Date();
-                due.setDate(due.getDate() + 14);
-                document.getElementById('form-due-date').value = due.toISOString().slice(0, 10);
-                document.getElementById('form-remaining-display').textContent = '0';
-                document.getElementById('specs-container').innerHTML = '';
-                addSpecRow('', false);
-            }
-            lucide.createIcons();
-        }
-
-        function closeModal() {
-            document.getElementById('order-modal').classList.add('hidden');
-            document.body.style.overflow = '';
-        }
-
-        function editOrder(id) {
-            const order = orders.find(o => o.id === id);
-            if (!order) return;
-            openModal(true);
-            document.getElementById('modal-title').textContent = 'แก้ไขใบรับงาน';
-            document.getElementById('form-id').value = order.id;
-            document.getElementById('form-receive-date').value = order.receiveDate;
-            document.getElementById('form-due-date').value = order.dueDate;
-            document.getElementById('form-customer').value = order.customer;
-            document.getElementById('form-phone').value = order.phone || '';
-            document.getElementById('form-item').value = order.item;
-            document.getElementById('form-total').value = order.total;
-            document.getElementById('form-deposit').value = order.deposit || 0;
-            document.getElementById('form-length').value = order.length || '';
-            document.getElementById('form-sleeve').value = order.sleeve || '';
-            document.getElementById('form-status').value = order.status;
-            calcRemaining();
-
-            const container = document.getElementById('specs-container');
-            container.innerHTML = '';
-            if (order.specs && order.specs.length > 0) {
-                order.specs.forEach(s => addSpecRow(s.text, s.important));
-            } else {
-                addSpecRow('', false);
-            }
-        }
-
-        function calcRemaining() {
-            const total = parseFloat(document.getElementById('form-total').value) || 0;
-            const deposit = parseFloat(document.getElementById('form-deposit').value) || 0;
-            const remaining = Math.max(0, total - deposit);
-            document.getElementById('form-remaining-display').textContent = remaining.toLocaleString();
-        }
-
-        // Dynamic Spec Rows
-        function addSpecRow(text = '', important = false) {
-            const container = document.getElementById('specs-container');
-            const row = document.createElement('div');
-            row.className = 'flex items-center gap-2 spec-row';
-            row.innerHTML = `
-                <button type="button" onclick="toggleImportant(this)" data-important="${important}"
-                    class="shrink-0 w-10 h-10 rounded-xl border flex items-center justify-center font-bold text-lg transition-all ${important ? 'bg-amber-100 border-amber-400 text-amber-600' : 'bg-slate-50 border-slate-200 text-slate-300'}"
-                    title="จุดเน้นสำคัญ (*)">
-                    *
-                </button>
-                <input type="text" value="${escapeHtml(text)}" placeholder="เช่น แขนสั้น, ผ้าเมือง, กระดุมผสม"
-                    class="spec-input flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-brand-500 outline-none">
-                <button type="button" onclick="this.parentElement.remove()" class="shrink-0 p-2 text-slate-400 hover:text-rose-500 rounded-xl hover:bg-rose-50">
-                    <i data-lucide="x-circle" class="w-5 h-5"></i>
-                </button>
-            `;
-            container.appendChild(row);
-            lucide.createIcons();
-        }
-
-        function toggleImportant(btn) {
-            const isImp = btn.dataset.important === 'true';
-            const next = !isImp;
-            btn.dataset.important = String(next);
-            if (next) {
-                btn.className = 'shrink-0 w-10 h-10 rounded-xl border flex items-center justify-center font-bold text-lg transition-all bg-amber-100 border-amber-400 text-amber-600';
-            } else {
-                btn.className = 'shrink-0 w-10 h-10 rounded-xl border flex items-center justify-center font-bold text-lg transition-all bg-slate-50 border-slate-200 text-slate-300';
-            }
-        }
-
-        function saveOrder(e) {
-            e.preventDefault();
-            const id = document.getElementById('form-id').value;
-            const specs = [];
-            document.querySelectorAll('.spec-row').forEach(row => {
-                const text = row.querySelector('.spec-input').value.trim();
-                const important = row.querySelector('button').dataset.important === 'true';
-                if (text) specs.push({ text, important });
-            });
-
-            const orderData = {
-                id: id || 'ord-' + Date.now(),
-                receiveDate: document.getElementById('form-receive-date').value,
-                dueDate: document.getElementById('form-due-date').value,
-                customer: document.getElementById('form-customer').value.trim(),
-                phone: document.getElementById('form-phone').value.trim(),
-                item: document.getElementById('form-item').value.trim(),
-                total: parseFloat(document.getElementById('form-total').value) || 0,
-                deposit: parseFloat(document.getElementById('form-deposit').value) || 0,
-                length: document.getElementById('form-length').value.trim(),
-                sleeve: document.getElementById('form-sleeve').value.trim(),
-                specs,
-                status: document.getElementById('form-status').value,
-                updatedAt: new Date().toISOString()
-            };
-
-            if (id) {
-                const idx = orders.findIndex(o => o.id === id);
-                if (idx > -1) orders[idx] = orderData;
-                showToast('อัปเดตใบงานเรียบร้อยแล้ว');
-            } else {
-                orders.unshift(orderData);
-                showToast('เพิ่มใบรับงานใหม่เรียบร้อยแล้ว');
-            }
-
-            saveToStorage();
-            closeModal();
-            renderOrders();
-        }
-
-        // Delete Modal
-        function promptDelete(id) {
-            deleteTargetId = id;
-            document.getElementById('confirm-modal').classList.remove('hidden');
-            document.getElementById('confirm-delete-btn').onclick = () => {
-                orders = orders.filter(o => o.id !== deleteTargetId);
-                saveToStorage();
-                renderOrders();
-                closeConfirmModal();
-                showToast('ลบใบงานเรียบร้อยแล้ว');
-            };
-        }
-
-        function closeConfirmModal() {
-            document.getElementById('confirm-modal').classList.add('hidden');
-            deleteTargetId = null;
-        }
-
-        // Init
-        window.onload = function() {
-            loadOrders();
-            renderOrders();
-            lucide.createIcons();
+          </div>
+
+          <div class="flex items-center justify-between text-xs bg-slate-50 rounded-xl px-3 py-2">
+            <div>รวม: <span class="font-bold">${o.totalPrice.toLocaleString()}</span> ฿</div>
+            <div>มัดจำ: <span class="font-bold text-emerald-700">${o.deposit.toLocaleString()}</span> ฿</div>
+            <div>คงเหลือ: <span class="font-bold ${o.balance > 0 ? 'text-amber-600' : 'text-slate-500'}">${o.balance.toLocaleString()}</span> ฿</div>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <button onclick="editOrder('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium hover:bg-slate-200">✏️ แก้ไข</button>
+            ${o.status !== 'ส่งงานแล้ว' ? `<button onclick="markDone('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-medium hover:bg-emerald-600">✓ ส่งงานแล้ว</button>` : ''}
+            <button onclick="addGoogleCal('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-medium hover:bg-blue-100">📅 Google Cal</button>
+            <button onclick="downloadICS('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-medium hover:bg-indigo-100">⬇ .ics</button>
+            <button onclick="deleteOrder('${o.id}')" class="ml-auto px-2.5 py-1.5 rounded-lg text-rose-600 text-xs hover:bg-rose-50">ลบ</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function openImg(url) {
+      document.getElementById('imgModalSrc').src = url;
+      document.getElementById('imgModal').classList.remove('hidden');
+    }
+
+    function openForm() {
+      document.getElementById('orderForm').reset();
+      document.getElementById('editId').value = '';
+      document.getElementById('existingImageUrl').value = '';
+      document.getElementById('formTitle').textContent = 'รับงานใหม่';
+      document.getElementById('orderDate').value = new Date().toISOString().split('T')[0];
+      clearImage();
+      calcBalance();
+      document.getElementById('formModal').classList.remove('hidden');
+    }
+
+    function editOrder(id) {
+      const o = orders.find(x => x.id === String(id));
+      if (!o) return;
+      document.getElementById('editId').value = o.id;
+      document.getElementById('existingImageUrl').value = o.imageUrl || '';
+      document.getElementById('formTitle').textContent = 'แก้ไขรายการงาน';
+      document.getElementById('orderDate').value = o.orderDate || '';
+      document.getElementById('dueDate').value = o.dueDate || '';
+      document.getElementById('customerName').value = o.customerName || '';
+      document.getElementById('phone').value = o.phone || '';
+      document.getElementById('itemTitle').value = o.itemTitle || '';
+      document.getElementById('totalPrice').value = o.totalPrice || 0;
+      document.getElementById('deposit').value = o.deposit || 0;
+      document.getElementById('specs').value = o.specs || '';
+      document.getElementById('status').value = o.status || 'กำลังดำเนินการ';
+      calcBalance();
+
+      compressedBase64 = '';
+      document.getElementById('imageInput').value = '';
+      if (o.imageUrl) {
+        document.getElementById('imagePreview').src = o.imageUrl;
+        document.getElementById('imagePreviewWrap').classList.remove('hidden');
+      } else {
+        document.getElementById('imagePreviewWrap').classList.add('hidden');
+      }
+      document.getElementById('formModal').classList.remove('hidden');
+    }
+
+    function closeForm() {
+      document.getElementById('formModal').classList.add('hidden');
+    }
+
+    function calcBalance() {
+      const t = Number(document.getElementById('totalPrice').value) || 0;
+      const d = Number(document.getElementById('deposit').value) || 0;
+      document.getElementById('balance').value = Math.max(0, t - d);
+    }
+
+    function clearImage() {
+      compressedBase64 = '';
+      document.getElementById('imageInput').value = '';
+      document.getElementById('existingImageUrl').value = '';
+      document.getElementById('imagePreviewWrap').classList.add('hidden');
+    }
+
+    function previewImage(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const MAX = 1000;
+          let w = img.width, h = img.height;
+          if (w > MAX) { h = Math.round(h * MAX / w); w = MAX; }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          compressedBase64 = canvas.toDataURL('image/jpeg', 0.72);
+          document.getElementById('imagePreview').src = compressedBase64;
+          document.getElementById('imagePreviewWrap').classList.remove('hidden');
         };
-    </script>
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function saveOrder(e) {
+      e.preventDefault();
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true;
+      btn.textContent = 'กำลังบันทึก...';
+
+      const id = document.getElementById('editId').value || String(Date.now());
+      const status = document.getElementById('status').value;
+      const payload = {
+        action: 'save',
+        id,
+        orderDate: document.getElementById('orderDate').value,
+        dueDate: document.getElementById('dueDate').value,
+        customerName: document.getElementById('customerName').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        itemTitle: document.getElementById('itemTitle').value.trim(),
+        totalPrice: Number(document.getElementById('totalPrice').value) || 0,
+        deposit: Number(document.getElementById('deposit').value) || 0,
+        balance: Number(document.getElementById('balance').value) || 0,
+        specs: document.getElementById('specs').value.trim(),
+        status,
+        completedDate: status === 'ส่งงานแล้ว' ? new Date().toISOString().split('T')[0] : '',
+        imageUrl: document.getElementById('existingImageUrl').value,
+        imageBase64: compressedBase64
+      };
+
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify(payload)
+        });
+        closeForm();
+        setTimeout(() => loadOrders(), 1200);
+      } catch (err) {
+        alert('เกิดข้อผิดพลาดในการบันทึก กรุณาลองใหม่อีกครั้ง');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'บันทึกข้อมูล';
+      }
+    }
+
+    async function markDone(id) {
+      const o = orders.find(x => x.id === String(id));
+      if (!o || !confirm(`ยืนยันส่งมอบงานให้ "${o.customerName}" แล้ว?`)) return;
+      const payload = {
+        ...o,
+        action: 'save',
+        status: 'ส่งงานแล้ว',
+        balance: 0,
+        completedDate: new Date().toISOString().split('T')[0]
+      };
+      setSyncStatus('กำลังอัปเดตสถานะ...');
+      await fetch(API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(payload)
+      });
+      setTimeout(() => loadOrders(), 1000);
+    }
+
+    async function deleteOrder(id) {
+      const o = orders.find(x => x.id === String(id));
+      if (!o || !confirm(`ต้องการลบงานของ "${o.customerName}" ใช่หรือไม่?`)) return;
+      setSyncStatus('กำลังลบรายการ...');
+      await fetch(API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ action: 'delete', id: String(id) })
+      });
+      setTimeout(() => loadOrders(), 1000);
+    }
+
+    function addGoogleCal(id) {
+      const o = orders.find(x => x.id === String(id));
+      if (!o || !o.dueDate) return;
+      const dateClean = o.dueDate.replace(/-/g, '');
+      const title = encodeURIComponent(`ส่งงานตัดเย็บ: ${o.customerName} (${o.itemTitle})`);
+      const details = encodeURIComponent(`โทร: ${o.phone}\nคงเหลือ: ${o.balance} บาท\nรายละเอียด:\n${o.specs}`);
+      const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${dateClean}/${dateClean}&details=${details}`;
+      window.open(url, '_blank');
+    }
+
+    function downloadICS(id) {
+      const o = orders.find(x => x.id === String(id));
+      if (!o || !o.dueDate) return;
+      const dateClean = o.dueDate.replace(/-/g, '');
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'BEGIN:VEVENT',
+        `DTSTART;VALUE=DATE:${dateClean}`,
+        `DTEND;VALUE=DATE:${dateClean}`,
+        `SUMMARY:ส่งงานตัดเย็บ: ${o.customerName} (${o.itemTitle})`,
+        `DESCRIPTION:โทร: ${o.phone} | คงเหลือ: ${o.balance} บาท | ${(o.specs || '').replace(/\n/g, ' ')}`,
+        'BEGIN:VALARM',
+        'TRIGGER:-PT15H',
+        'ACTION:DISPLAY',
+        'DESCRIPTION:แจ้งเตือนส่งงานตัดเย็บ',
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `order_${o.customerName}.ics`;
+      a.click();
+    }
+  </script>
 </body>
 </html>
