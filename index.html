@@ -33,13 +33,16 @@
       </div>
     </div>
 
-    <!-- Tabs -->
-    <div class="max-w-lg mx-auto flex border-t border-emerald-700 text-sm">
+    <!-- Tabs (3 แท็บ: กำลังทำ / รอข้อมูล / ส่งมอบแล้ว) -->
+    <div class="max-w-lg mx-auto flex border-t border-emerald-700 text-xs sm:text-sm">
       <button id="tabActive" onclick="switchTab('active')" class="flex-1 py-2.5 font-semibold border-b-2 border-white text-white">
-        กำลังดำเนินการ (<span id="countActive">0</span>)
+        กำลังทำ (<span id="countActive">0</span>)
+      </button>
+      <button id="tabNeedInfo" onclick="switchTab('needInfo')" class="flex-1 py-2.5 font-medium border-b-2 border-transparent text-emerald-200 hover:text-white">
+        📞 รอข้อมูล (<span id="countNeedInfo">0</span>)
       </button>
       <button id="tabDone" onclick="switchTab('done')" class="flex-1 py-2.5 font-medium border-b-2 border-transparent text-emerald-200 hover:text-white">
-        ส่งมอบแล้ว (<span id="countDone">0</span>)
+        ส่งแล้ว (<span id="countDone">0</span>)
       </button>
     </div>
   </header>
@@ -142,14 +145,23 @@
           </div>
         </div>
 
-        <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">สถานะงาน</label>
-          <select id="status" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
-            <option value="กำลังดำเนินการ">กำลังดำเนินการ</option>
-            <option value="รอตัดเย็บ">รอตัดเย็บ</option>
-            <option value="ตัดเย็บเสร็จแล้ว">ตัดเย็บเสร็จแล้ว (รอรับ)</option>
-            <option value="ส่งงานแล้ว">ส่งงานแล้ว</option>
-          </select>
+        <div class="space-y-2">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">สถานะงาน</label>
+            <select id="status" onchange="toggleFollowUpBox()" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
+              <option value="กำลังดำเนินการ">กำลังดำเนินการ</option>
+              <option value="รอข้อมูลเพิ่ม">📞 รอข้อมูลเพิ่ม (ต้องโทรตาม)</option>
+              <option value="รอตัดเย็บ">รอตัดเย็บ</option>
+              <option value="ตัดเย็บเสร็จแล้ว">ตัดเย็บเสร็จแล้ว (รอรับ)</option>
+              <option value="ส่งงานแล้ว">ส่งงานแล้ว</option>
+            </select>
+          </div>
+
+          <!-- Follow-up Note (แสดงเมื่อเลือก "รอข้อมูลเพิ่ม" หรือมีการกรอกไว้) -->
+          <div id="followUpWrap" class="hidden bg-rose-50 border border-rose-200 rounded-xl p-2.5">
+            <label class="block text-xs font-bold text-rose-800 mb-1">📞 สิ่งที่ต้องโทรสอบถามเพิ่มเติม</label>
+            <input type="text" id="followUpNote" placeholder="เช่น ขาดรอบอก/ความยาวแขน, รอคอนเฟิร์มสีกระดุม..." class="w-full px-2.5 py-1.5 border border-rose-300 rounded-lg text-xs focus:ring-2 focus:ring-rose-400 outline-none bg-white" />
+          </div>
         </div>
 
         <!-- Photo Upload -->
@@ -183,6 +195,7 @@
     let currentTab = 'active';
     let compressedBase64 = '';
     const ITEM_MARKER = '[[ITEM]]';
+    const NOTE_MARKER = '[[NOTE]]';
 
     document.addEventListener('DOMContentLoaded', () => {
       loadOrders();
@@ -194,12 +207,31 @@
       el.className = isError ? 'text-[11px] text-amber-300' : 'text-[11px] text-emerald-200';
     }
 
-    // แปลงข้อมูลออเดอร์ (รองรับทั้งแบบเก่า 1 รายการ และแบบใหม่หลายรายการ)
-    function parseOrderItems(o) {
-      const rawSpecs = String(o.specs || '');
+    function toggleFollowUpBox() {
+      const st = document.getElementById('status').value;
+      const wrap = document.getElementById('followUpWrap');
+      if (st === 'รอข้อมูลเพิ่ม' || document.getElementById('followUpNote').value.trim()) {
+        wrap.classList.remove('hidden');
+      } else {
+        wrap.classList.add('hidden');
+      }
+    }
+
+    // แยกโน้ตติดตามข้อมูลและรายการย่อยออกจาก specs
+    function parseOrderPayload(o) {
+      let rawSpecs = String(o.specs || '');
+      let followUpNote = '';
+
+      if (rawSpecs.includes(NOTE_MARKER)) {
+        const splitNote = rawSpecs.split(NOTE_MARKER);
+        rawSpecs = splitNote[0].trim();
+        followUpNote = (splitNote[1] || '').trim();
+      }
+
+      let items = [];
       if (rawSpecs.includes(ITEM_MARKER)) {
         const parts = rawSpecs.split(ITEM_MARKER).map(p => p.trim()).filter(Boolean);
-        return parts.map(block => {
+        items = parts.map(block => {
           const lines = block.split('\n');
           const header = lines[0] || '';
           const match = header.match(/^(.*?)(?:\s*\|\s*ราคา:\s*(\d+))?$/);
@@ -209,13 +241,15 @@
             specs: lines.slice(1).join('\n').trim()
           };
         });
+      } else {
+        items = [{
+          title: o.itemTitle || '',
+          price: Number(o.totalPrice) || 0,
+          specs: rawSpecs
+        }];
       }
-      // ข้อมูลแบบเก่า (1 รายการ)
-      return [{
-        title: o.itemTitle || '',
-        price: Number(o.totalPrice) || 0,
-        specs: rawSpecs
-      }];
+
+      return { items, followUpNote };
     }
 
     async function loadOrders() {
@@ -274,27 +308,32 @@
 
     function switchTab(tab) {
       currentTab = tab;
-      const tabActive = document.getElementById('tabActive');
-      const tabDone = document.getElementById('tabDone');
-      if (tab === 'active') {
-        tabActive.className = 'flex-1 py-2.5 font-semibold border-b-2 border-white text-white';
-        tabDone.className = 'flex-1 py-2.5 font-medium border-b-2 border-transparent text-emerald-200 hover:text-white';
-      } else {
-        tabDone.className = 'flex-1 py-2.5 font-semibold border-b-2 border-white text-white';
-        tabActive.className = 'flex-1 py-2.5 font-medium border-b-2 border-transparent text-emerald-200 hover:text-white';
-      }
+      const tabs = {
+        active: document.getElementById('tabActive'),
+        needInfo: document.getElementById('tabNeedInfo'),
+        done: document.getElementById('tabDone')
+      };
+      Object.entries(tabs).forEach(([k, el]) => {
+        if (k === tab) {
+          el.className = 'flex-1 py-2.5 font-semibold border-b-2 border-white text-white';
+        } else {
+          el.className = 'flex-1 py-2.5 font-medium border-b-2 border-transparent text-emerald-200 hover:text-white';
+        }
+      });
       renderOrders();
     }
 
     function renderOrders() {
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
       const activeList = orders.filter(o => o.status !== 'ส่งงานแล้ว');
+      const needInfoList = orders.filter(o => o.status === 'รอข้อมูลเพิ่ม');
       const doneList = orders.filter(o => o.status === 'ส่งงานแล้ว');
 
       document.getElementById('countActive').textContent = activeList.length;
+      document.getElementById('countNeedInfo').textContent = needInfoList.length;
       document.getElementById('countDone').textContent = doneList.length;
 
-      let list = currentTab === 'active' ? activeList : doneList;
+      let list = currentTab === 'active' ? activeList : currentTab === 'needInfo' ? needInfoList : doneList;
       if (q) {
         list = list.filter(o =>
           (o.customerName || '').toLowerCase().includes(q) ||
@@ -305,7 +344,7 @@
       }
 
       list.sort((a, b) => {
-        if (currentTab === 'active') return (a.dueDate || '9999').localeCompare(b.dueDate || '9999');
+        if (currentTab !== 'done') return (a.dueDate || '9999').localeCompare(b.dueDate || '9999');
         return (b.completedDate || b.dueDate || '').localeCompare(a.completedDate || a.dueDate || '');
       });
 
@@ -313,7 +352,7 @@
       const sumBal = list.reduce((s, o) => s + (o.balance || 0), 0);
       document.getElementById('sumCount').textContent = list.length;
       document.getElementById('sumTotal').textContent = sumTotal.toLocaleString();
-      document.getElementById('sumBalanceLabel').textContent = currentTab === 'active' ? 'ค้างรับ (฿)' : 'คงเหลือค้าง (฿)';
+      document.getElementById('sumBalanceLabel').textContent = currentTab !== 'done' ? 'ค้างรับ (฿)' : 'คงเหลือค้าง (฿)';
       document.getElementById('sumBalance').textContent = sumBal.toLocaleString();
 
       const container = document.getElementById('orderList');
@@ -326,7 +365,9 @@
       emptyBox.classList.add('hidden');
 
       container.innerHTML = list.map(o => {
-        const items = parseOrderItems(o);
+        const { items, followUpNote } = parseOrderPayload(o);
+        const isNeedInfo = o.status === 'รอข้อมูลเพิ่ม';
+
         const itemsHtml = items.map((it, idx) => {
           const specsLines = (it.specs || '').split('\n').filter(l => l.trim()).map(line => {
             const isHighlight = line.trim().startsWith('*');
@@ -345,26 +386,37 @@
             </div>`;
         }).join('');
 
+        const noteHtml = (isNeedInfo || followUpNote)
+          ? `<div class="bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-xs text-rose-800 flex items-start gap-2">
+              <span class="text-sm leading-none">📞</span>
+              <div class="flex-1"><span class="font-bold">ต้องโทรถามเพิ่ม:</span> ${escapeHtml(followUpNote || 'รอข้อมูลลูกค้าเพิ่มเติม')}</div>
+            </div>`
+          : '';
+
         const imgHtml = o.imageUrl
           ? `<img src="${escapeHtml(o.imageUrl)}" onclick="openImg('${escapeHtml(o.imageUrl)}')" class="w-16 h-16 rounded-lg object-cover border border-slate-200 cursor-pointer flex-shrink-0" />`
           : '';
 
         const statusBadge = o.status === 'ส่งงานแล้ว'
           ? 'bg-slate-200 text-slate-700'
-          : o.status === 'ตัดเย็บเสร็จแล้ว'
-            ? 'bg-emerald-100 text-emerald-800'
-            : 'bg-amber-100 text-amber-800';
+          : isNeedInfo
+            ? 'bg-rose-100 text-rose-700 ring-1 ring-rose-300'
+            : o.status === 'ตัดเย็บเสร็จแล้ว'
+              ? 'bg-emerald-100 text-emerald-800'
+              : 'bg-amber-100 text-amber-800';
 
         const countBadge = items.length > 1
           ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 ml-1">${items.length} รายการ</span>`
           : '';
 
+        const cardBorder = isNeedInfo ? 'border-rose-300 ring-1 ring-rose-100' : 'border-slate-100';
+
         return `
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border ${cardBorder} space-y-2.5">
           <div class="flex items-start justify-between gap-2">
             <div>
               <div class="flex items-center flex-wrap gap-y-1">
-                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${statusBadge}">${escapeHtml(o.status || 'กำลังดำเนินการ')}</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${statusBadge}">${isNeedInfo ? '📞 ' : ''}${escapeHtml(o.status || 'กำลังดำเนินการ')}</span>
                 ${countBadge}
               </div>
               <h3 class="text-base font-bold text-slate-900 mt-1">${escapeHtml(o.customerName)}</h3>
@@ -376,6 +428,8 @@
               ${o.status === 'ส่งงานแล้ว' && o.completedDate ? `<div class="text-[10px] text-slate-400">ส่งเมื่อ ${formatThaiDate(o.completedDate)}</div>` : ''}
             </div>
           </div>
+
+          ${noteHtml}
 
           <div class="flex gap-3 items-start pt-2 border-t border-slate-100">
             ${imgHtml}
@@ -464,12 +518,14 @@
       document.getElementById('orderForm').reset();
       document.getElementById('editId').value = '';
       document.getElementById('existingImageUrl').value = '';
+      document.getElementById('followUpNote').value = '';
       document.getElementById('formTitle').textContent = 'รับงานใหม่';
       document.getElementById('orderDate').value = new Date().toISOString().split('T')[0];
       document.getElementById('subItemsContainer').innerHTML = '';
       addSubItem();
       clearImage();
       calcBalance();
+      toggleFollowUpBox();
       document.getElementById('formModal').classList.remove('hidden');
     }
 
@@ -488,9 +544,12 @@
       document.getElementById('status').value = o.status || 'กำลังดำเนินการ';
       calcBalance();
 
+      const { items, followUpNote } = parseOrderPayload(o);
+      document.getElementById('followUpNote').value = followUpNote || '';
+      toggleFollowUpBox();
+
       const container = document.getElementById('subItemsContainer');
       container.innerHTML = '';
-      const items = parseOrderItems(o);
       items.forEach(it => addSubItem(it.title, it.price, it.specs));
 
       compressedBase64 = '';
@@ -563,8 +622,13 @@
         specsPayload = items.map(it => `${ITEM_MARKER}\n${it.title}${it.price > 0 ? ' | ราคา: ' + it.price : ''}\n${it.specs}`).join('\n');
       }
 
-      const id = document.getElementById('editId').value || String(Date.now());
       const status = document.getElementById('status').value;
+      const followUpNote = document.getElementById('followUpNote').value.trim();
+      if (followUpNote && status !== 'ส่งงานแล้ว') {
+        specsPayload = `${specsPayload}\n${NOTE_MARKER}\n${followUpNote}`;
+      }
+
+      const id = document.getElementById('editId').value || String(Date.now());
       const payload = {
         action: 'save',
         id,
@@ -637,7 +701,7 @@
       const o = orders.find(x => x.id === String(id));
       if (!o || !o.dueDate) return;
       const dateClean = o.dueDate.replace(/-/g, '');
-      const cleanSpecs = (o.specs || '').replaceAll(ITEM_MARKER, '\n• ');
+      const cleanSpecs = (o.specs || '').replaceAll(ITEM_MARKER, '\n• ').replaceAll(NOTE_MARKER, '\n[รอข้อมูลเพิ่ม] ');
       const title = encodeURIComponent(`ส่งงานตัดเย็บ: ${o.customerName} (${o.itemTitle})`);
       const details = encodeURIComponent(`โทร: ${o.phone}\nคงเหลือ: ${o.balance} บาท\nรายละเอียด:\n${cleanSpecs}`);
       const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${dateClean}/${dateClean}&details=${details}`;
@@ -648,7 +712,7 @@
       const o = orders.find(x => x.id === String(id));
       if (!o || !o.dueDate) return;
       const dateClean = o.dueDate.replace(/-/g, '');
-      const cleanSpecs = (o.specs || '').replaceAll(ITEM_MARKER, ' / ').replace(/\n/g, ' ');
+      const cleanSpecs = (o.specs || '').replaceAll(ITEM_MARKER, ' / ').replaceAll(NOTE_MARKER, ' | [รอข้อมูลเพิ่ม] ').replace(/\n/g, ' ');
       const ics = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
