@@ -8,8 +8,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     body { font-family: 'Noto Sans Thai', sans-serif; -webkit-tap-highlight-color: transparent; }
-    .hide-scrollbar::-webkit-scrollbar { display: none; }
-    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen pb-24">
@@ -50,7 +48,7 @@
     <!-- Summary Bar -->
     <div id="summaryBar" class="grid grid-cols-3 gap-2 mb-4 text-center">
       <div class="bg-white rounded-xl p-2.5 shadow-sm border border-slate-100">
-        <div class="text-[11px] text-slate-500">รายการ</div>
+        <div class="text-[11px] text-slate-500">รายการบิล</div>
         <div id="sumCount" class="text-base font-bold text-slate-800">0</div>
       </div>
       <div class="bg-white rounded-xl p-2.5 shadow-sm border border-slate-100">
@@ -65,7 +63,7 @@
 
     <!-- Search -->
     <div class="mb-3">
-      <input type="text" id="searchInput" oninput="renderOrders()" placeholder="ค้นหาชื่อลูกค้า, เบอร์โทร, ชื่องาน..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm" />
+      <input type="text" id="searchInput" oninput="renderOrders()" placeholder="ค้นหาชื่อลูกค้า, เบอร์โทร, รายการเสื้อ..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm" />
     </div>
 
     <!-- Order List -->
@@ -86,8 +84,8 @@
 
   <!-- Modal Form (Add / Edit) -->
   <div id="formModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full max-w-lg max-h-[92vh] rounded-t-2xl sm:rounded-2xl overflow-hidden flex flex-col shadow-2xl">
-      <div class="bg-emerald-800 text-white px-4 py-3 flex items-center justify-between">
+    <div class="bg-white w-full max-w-lg max-h-[94vh] rounded-t-2xl sm:rounded-2xl overflow-hidden flex flex-col shadow-2xl">
+      <div class="bg-emerald-800 text-white px-4 py-3 flex items-center justify-between flex-shrink-0">
         <h2 id="formTitle" class="font-bold text-base">รับงานใหม่</h2>
         <button onclick="closeForm()" class="p-1 rounded-full hover:bg-emerald-700">✕</button>
       </div>
@@ -110,7 +108,7 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อลูกค้า *</label>
-            <input type="text" id="customerName" required placeholder="เช่น คุณกิตติชัย" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+            <input type="text" id="customerName" required placeholder="เช่น คุณตุ๊กตา - ครอบครัว" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-600 mb-1">เบอร์โทร</label>
@@ -118,15 +116,21 @@
           </div>
         </div>
 
-        <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">ชื่องาน / ประเภทเสื้อ *</label>
-          <input type="text" id="itemTitle" required placeholder="เช่น เสื้อชายอัดกาว สักกะปิ" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+        <!-- Sub-items Section -->
+        <div class="border border-emerald-200 bg-emerald-50/40 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-emerald-900">รายการเสื้อ / ชิ้นงาน (เพิ่มได้หลายรายการ)</label>
+            <button type="button" onclick="addSubItem()" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-700 text-white hover:bg-emerald-600 active:scale-95 transition">
+              + เพิ่มรายการย่อย
+            </button>
+          </div>
+          <div id="subItemsContainer" class="space-y-2.5"></div>
         </div>
 
         <div class="grid grid-cols-3 gap-2">
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">ราคาเต็ม (฿)</label>
-            <input type="number" id="totalPrice" oninput="calcBalance()" value="0" min="0" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+            <label class="block text-xs font-medium text-slate-600 mb-1">ราคาเต็มรวม (฿)</label>
+            <input type="number" id="totalPrice" oninput="calcBalance()" value="0" min="0" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none font-semibold" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-600 mb-1">มัดจำ (฿)</label>
@@ -136,11 +140,6 @@
             <label class="block text-xs font-medium text-slate-600 mb-1">คงเหลือ (฿)</label>
             <input type="number" id="balance" readonly class="w-full px-3 py-2 border rounded-lg bg-slate-100 font-bold text-amber-700 outline-none" />
           </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">รายละเอียด / สเปก (ขึ้นต้นบรรทัดด้วย * เพื่อเน้นจุดสำคัญ)</label>
-          <textarea id="specs" rows="4" placeholder="- ผ้าพื้น&#10;* แขนสั้น&#10;* กระดุมผสม&#10;- ยาว 23 นิ้ว" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
         </div>
 
         <div>
@@ -155,7 +154,7 @@
 
         <!-- Photo Upload -->
         <div class="border border-dashed border-emerald-300 rounded-xl p-3 bg-emerald-50/50">
-          <label class="block text-xs font-semibold text-emerald-800 mb-1.5">📷 ถ่ายรูป / แนบรูปภาพ (ผ้า, แบบ, ใบงาน)</label>
+          <label class="block text-xs font-semibold text-emerald-800 mb-1.5">📷 ถ่ายรูป / แนบรูปภาพรวม (ผ้า, แบบ, ใบงาน)</label>
           <input type="file" id="imageInput" accept="image/*" onchange="previewImage(event)" class="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-700 file:text-white hover:file:bg-emerald-600" />
           <div id="imagePreviewWrap" class="hidden mt-2 relative inline-block">
             <img id="imagePreview" class="h-32 rounded-lg object-cover border shadow-sm" />
@@ -183,8 +182,8 @@
     let orders = [];
     let currentTab = 'active';
     let compressedBase64 = '';
+    const ITEM_MARKER = '[[ITEM]]';
 
-    // Initialize
     document.addEventListener('DOMContentLoaded', () => {
       loadOrders();
     });
@@ -193,6 +192,30 @@
       const el = document.getElementById('syncStatus');
       el.textContent = text;
       el.className = isError ? 'text-[11px] text-amber-300' : 'text-[11px] text-emerald-200';
+    }
+
+    // แปลงข้อมูลออเดอร์ (รองรับทั้งแบบเก่า 1 รายการ และแบบใหม่หลายรายการ)
+    function parseOrderItems(o) {
+      const rawSpecs = String(o.specs || '');
+      if (rawSpecs.includes(ITEM_MARKER)) {
+        const parts = rawSpecs.split(ITEM_MARKER).map(p => p.trim()).filter(Boolean);
+        return parts.map(block => {
+          const lines = block.split('\n');
+          const header = lines[0] || '';
+          const match = header.match(/^(.*?)(?:\s*\|\s*ราคา:\s*(\d+))?$/);
+          return {
+            title: (match && match[1] ? match[1] : header).trim(),
+            price: match && match[2] ? Number(match[2]) : 0,
+            specs: lines.slice(1).join('\n').trim()
+          };
+        });
+      }
+      // ข้อมูลแบบเก่า (1 รายการ)
+      return [{
+        title: o.itemTitle || '',
+        price: Number(o.totalPrice) || 0,
+        specs: rawSpecs
+      }];
     }
 
     async function loadOrders() {
@@ -281,13 +304,11 @@
         );
       }
 
-      // Sort: active by dueDate asc, done by completedDate desc
       list.sort((a, b) => {
         if (currentTab === 'active') return (a.dueDate || '9999').localeCompare(b.dueDate || '9999');
         return (b.completedDate || b.dueDate || '').localeCompare(a.completedDate || a.dueDate || '');
       });
 
-      // Summary
       const sumTotal = list.reduce((s, o) => s + (o.totalPrice || 0), 0);
       const sumBal = list.reduce((s, o) => s + (o.balance || 0), 0);
       document.getElementById('sumCount').textContent = list.length;
@@ -305,9 +326,23 @@
       emptyBox.classList.add('hidden');
 
       container.innerHTML = list.map(o => {
-        const specsHtml = (o.specs || '').split('\n').filter(l => l.trim()).map(line => {
-          const isHighlight = line.trim().startsWith('*');
-          return `<div class="${isHighlight ? 'text-rose-700 font-semibold bg-rose-50 px-1.5 py-0.5 rounded inline-block mr-1 mb-1' : 'text-slate-600'} text-xs">${escapeHtml(line)}</div>`;
+        const items = parseOrderItems(o);
+        const itemsHtml = items.map((it, idx) => {
+          const specsLines = (it.specs || '').split('\n').filter(l => l.trim()).map(line => {
+            const isHighlight = line.trim().startsWith('*');
+            return `<div class="${isHighlight ? 'text-rose-700 font-semibold bg-rose-50 px-1.5 py-0.5 rounded inline-block mr-1 mb-0.5' : 'text-slate-600'} text-xs">${escapeHtml(line)}</div>`;
+          }).join('');
+          const priceBadge = it.price > 0 && items.length > 1
+            ? `<span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">${it.price.toLocaleString()} ฿</span>`
+            : '';
+          return `
+            <div class="${idx > 0 ? 'pt-2 mt-2 border-t border-dashed border-slate-200' : ''}">
+              <div class="flex items-center justify-between gap-2 mb-0.5">
+                <div class="text-sm font-semibold text-slate-800">${items.length > 1 ? `<span class="text-emerald-700 mr-1">${idx + 1}.</span>` : ''}${escapeHtml(it.title)}</div>
+                ${priceBadge}
+              </div>
+              <div class="space-y-0.5">${specsLines}</div>
+            </div>`;
         }).join('');
 
         const imgHtml = o.imageUrl
@@ -320,11 +355,18 @@
             ? 'bg-emerald-100 text-emerald-800'
             : 'bg-amber-100 text-amber-800';
 
+        const countBadge = items.length > 1
+          ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 ml-1">${items.length} รายการ</span>`
+          : '';
+
         return `
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
           <div class="flex items-start justify-between gap-2">
             <div>
-              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${statusBadge}">${escapeHtml(o.status || 'กำลังดำเนินการ')}</span>
+              <div class="flex items-center flex-wrap gap-y-1">
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${statusBadge}">${escapeHtml(o.status || 'กำลังดำเนินการ')}</span>
+                ${countBadge}
+              </div>
               <h3 class="text-base font-bold text-slate-900 mt-1">${escapeHtml(o.customerName)}</h3>
               ${o.phone ? `<a href="tel:${escapeHtml(o.phone)}" class="text-xs text-emerald-700 font-medium">📞 ${escapeHtml(o.phone)}</a>` : ''}
             </div>
@@ -335,12 +377,9 @@
             </div>
           </div>
 
-          <div class="flex gap-3 items-start pt-1 border-t border-slate-100">
+          <div class="flex gap-3 items-start pt-2 border-t border-slate-100">
             ${imgHtml}
-            <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-slate-800 mb-1">${escapeHtml(o.itemTitle)}</div>
-              <div class="space-y-0.5">${specsHtml}</div>
-            </div>
+            <div class="flex-1 min-w-0">${itemsHtml}</div>
           </div>
 
           <div class="flex items-center justify-between text-xs bg-slate-50 rounded-xl px-3 py-2">
@@ -369,12 +408,66 @@
       document.getElementById('imgModal').classList.remove('hidden');
     }
 
+    // ---- จัดการรายการย่อยในฟอร์ม ----
+    function addSubItem(title = '', price = '', specs = '') {
+      const container = document.getElementById('subItemsContainer');
+      const div = document.createElement('div');
+      div.className = 'sub-item bg-white border border-slate-200 rounded-xl p-2.5 space-y-2 relative shadow-sm';
+      div.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="sub-item-label text-[11px] font-bold text-emerald-700">รายการที่ 1</span>
+          <button type="button" onclick="removeSubItem(this)" class="text-[11px] text-rose-600 hover:underline">ลบรายการนี้</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <input type="text" class="sub-title col-span-2 px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="ชื่อรายการ / รุ่นเสื้อ *" value="${escapeHtml(title)}" required />
+          <input type="number" class="sub-price px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="ราคา (฿)" value="${price !== '' && price !== 0 ? price : ''}" min="0" oninput="recalcTotalFromItems()" />
+        </div>
+        <textarea class="sub-specs w-full px-2.5 py-1.5 border rounded-lg text-xs focus:ring-2 focus:ring-emerald-500 outline-none" rows="3" placeholder="- ผ้า / สี / ไซซ์&#10;* จุดเน้นสำคัญ">${escapeHtml(specs)}</textarea>
+      `;
+      container.appendChild(div);
+      refreshSubItemNumbers();
+    }
+
+    function removeSubItem(btn) {
+      const container = document.getElementById('subItemsContainer');
+      if (container.children.length <= 1) {
+        alert('ต้องมีอย่างน้อย 1 รายการครับ');
+        return;
+      }
+      btn.closest('.sub-item').remove();
+      refreshSubItemNumbers();
+      recalcTotalFromItems();
+    }
+
+    function refreshSubItemNumbers() {
+      const items = document.querySelectorAll('#subItemsContainer .sub-item');
+      items.forEach((el, i) => {
+        el.querySelector('.sub-item-label').textContent = `รายการที่ ${i + 1}`;
+      });
+    }
+
+    function recalcTotalFromItems() {
+      const priceInputs = document.querySelectorAll('#subItemsContainer .sub-price');
+      let sum = 0;
+      let hasAny = false;
+      priceInputs.forEach(inp => {
+        const v = Number(inp.value);
+        if (inp.value !== '' && !isNaN(v)) { sum += v; hasAny = true; }
+      });
+      if (hasAny) {
+        document.getElementById('totalPrice').value = sum;
+        calcBalance();
+      }
+    }
+
     function openForm() {
       document.getElementById('orderForm').reset();
       document.getElementById('editId').value = '';
       document.getElementById('existingImageUrl').value = '';
       document.getElementById('formTitle').textContent = 'รับงานใหม่';
       document.getElementById('orderDate').value = new Date().toISOString().split('T')[0];
+      document.getElementById('subItemsContainer').innerHTML = '';
+      addSubItem();
       clearImage();
       calcBalance();
       document.getElementById('formModal').classList.remove('hidden');
@@ -390,12 +483,15 @@
       document.getElementById('dueDate').value = o.dueDate || '';
       document.getElementById('customerName').value = o.customerName || '';
       document.getElementById('phone').value = o.phone || '';
-      document.getElementById('itemTitle').value = o.itemTitle || '';
       document.getElementById('totalPrice').value = o.totalPrice || 0;
       document.getElementById('deposit').value = o.deposit || 0;
-      document.getElementById('specs').value = o.specs || '';
       document.getElementById('status').value = o.status || 'กำลังดำเนินการ';
       calcBalance();
+
+      const container = document.getElementById('subItemsContainer');
+      container.innerHTML = '';
+      const items = parseOrderItems(o);
+      items.forEach(it => addSubItem(it.title, it.price, it.specs));
 
       compressedBase64 = '';
       document.getElementById('imageInput').value = '';
@@ -453,6 +549,20 @@
       btn.disabled = true;
       btn.textContent = 'กำลังบันทึก...';
 
+      const subEls = document.querySelectorAll('#subItemsContainer .sub-item');
+      const items = Array.from(subEls).map(el => ({
+        title: el.querySelector('.sub-title').value.trim(),
+        price: Number(el.querySelector('.sub-price').value) || 0,
+        specs: el.querySelector('.sub-specs').value.trim()
+      })).filter(it => it.title);
+
+      let itemTitle = items[0] ? items[0].title : '';
+      let specsPayload = items[0] ? items[0].specs : '';
+      if (items.length > 1) {
+        itemTitle = `${items[0].title} (+อีก ${items.length - 1} รายการ)`;
+        specsPayload = items.map(it => `${ITEM_MARKER}\n${it.title}${it.price > 0 ? ' | ราคา: ' + it.price : ''}\n${it.specs}`).join('\n');
+      }
+
       const id = document.getElementById('editId').value || String(Date.now());
       const status = document.getElementById('status').value;
       const payload = {
@@ -462,11 +572,11 @@
         dueDate: document.getElementById('dueDate').value,
         customerName: document.getElementById('customerName').value.trim(),
         phone: document.getElementById('phone').value.trim(),
-        itemTitle: document.getElementById('itemTitle').value.trim(),
+        itemTitle,
         totalPrice: Number(document.getElementById('totalPrice').value) || 0,
         deposit: Number(document.getElementById('deposit').value) || 0,
         balance: Number(document.getElementById('balance').value) || 0,
-        specs: document.getElementById('specs').value.trim(),
+        specs: specsPayload,
         status,
         completedDate: status === 'ส่งงานแล้ว' ? new Date().toISOString().split('T')[0] : '',
         imageUrl: document.getElementById('existingImageUrl').value,
@@ -481,7 +591,7 @@
           body: JSON.stringify(payload)
         });
         closeForm();
-        setTimeout(() => loadOrders(), 1200);
+        setTimeout(() => loadOrders(), 1400);
       } catch (err) {
         alert('เกิดข้อผิดพลาดในการบันทึก กรุณาลองใหม่อีกครั้ง');
       } finally {
@@ -527,8 +637,9 @@
       const o = orders.find(x => x.id === String(id));
       if (!o || !o.dueDate) return;
       const dateClean = o.dueDate.replace(/-/g, '');
+      const cleanSpecs = (o.specs || '').replaceAll(ITEM_MARKER, '\n• ');
       const title = encodeURIComponent(`ส่งงานตัดเย็บ: ${o.customerName} (${o.itemTitle})`);
-      const details = encodeURIComponent(`โทร: ${o.phone}\nคงเหลือ: ${o.balance} บาท\nรายละเอียด:\n${o.specs}`);
+      const details = encodeURIComponent(`โทร: ${o.phone}\nคงเหลือ: ${o.balance} บาท\nรายละเอียด:\n${cleanSpecs}`);
       const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${dateClean}/${dateClean}&details=${details}`;
       window.open(url, '_blank');
     }
@@ -537,6 +648,7 @@
       const o = orders.find(x => x.id === String(id));
       if (!o || !o.dueDate) return;
       const dateClean = o.dueDate.replace(/-/g, '');
+      const cleanSpecs = (o.specs || '').replaceAll(ITEM_MARKER, ' / ').replace(/\n/g, ' ');
       const ics = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
@@ -544,7 +656,7 @@
         `DTSTART;VALUE=DATE:${dateClean}`,
         `DTEND;VALUE=DATE:${dateClean}`,
         `SUMMARY:ส่งงานตัดเย็บ: ${o.customerName} (${o.itemTitle})`,
-        `DESCRIPTION:โทร: ${o.phone} | คงเหลือ: ${o.balance} บาท | ${(o.specs || '').replace(/\n/g, ' ')}`,
+        `DESCRIPTION:โทร: ${o.phone} | คงเหลือ: ${o.balance} บาท | ${cleanSpecs}`,
         'BEGIN:VALARM',
         'TRIGGER:-PT15H',
         'ACTION:DISPLAY',
